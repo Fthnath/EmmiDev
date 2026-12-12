@@ -44,7 +44,27 @@
     "tomorrow": "明天",
     "high": "最高",
     "low": "最低",
-    "precip": "降水"
+    "precip": "降水",
+    "feelsLike": "体感温度",
+    "rainfall": "每日降雨量",
+    "rainChance": "降雨概率",
+    "wind": "风",
+    "gusts": "阵风",
+    "sunrise": "日出",
+    "sunset": "日落",
+    "feelsLikeTemperature": "体感温度"
+  },
+  "nowcast": {
+    "title": "未来一小时",
+    "source": "15分钟预报",
+    "light": "轻度",
+    "moderate": "中度",
+    "heavy": "强",
+    "rainIn": "约 {minutes} 分钟后有雨",
+    "rainNow": "预计现在有雨",
+    "rainEnding": "预计约 {minutes} 分钟后雨停",
+    "dry": "未来一小时无雨",
+    "unavailable": "此地点暂无15分钟降雨预报"
   },
   "lifestyle": {
     "title": "生活方式建议",
