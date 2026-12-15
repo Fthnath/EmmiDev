@@ -12,7 +12,7 @@ import { Modal } from '../ui/modals.js';
 
 export function formatLocationLabel(loc) {
     if (!loc) return '';
-    const parts = [loc.name, loc.neighbourhood, loc.division, loc.district, loc.state, loc.countryName || loc.country];
+    const parts = [loc.name, loc.neighbourhood, loc.road, loc.division, loc.district, loc.city, loc.state, loc.countryName || loc.country];
     return [...new Map(parts.filter(Boolean).map(part => [String(part).toLowerCase(), part])).values()].join(', ');
 }
 
@@ -94,7 +94,7 @@ class LocationManagerClass {
 
         if (this.has(loc.lat, loc.lon)) {
             const existing = this._list.find(l => this._sameCoord(l, loc));
-            for (const key of ['name', 'country', 'countryName', 'neighbourhood', 'division', 'district', 'state', 'source', 'precise', 'accuracy']) {
+            for (const key of ['name', 'country', 'countryName', 'neighbourhood', 'road', 'division', 'district', 'city', 'state', 'source', 'precise', 'accuracy']) {
                 if (loc[key] != null && loc[key] !== '') existing[key] = loc[key];
             }
             existing.lat = loc.lat;
@@ -115,8 +115,10 @@ class LocationManagerClass {
             country: loc.country || '',
             countryName: loc.countryName || '',
             neighbourhood: loc.neighbourhood || '',
+            road: loc.road || '',
             division: loc.division || '',
             district: loc.district || '',
+            city: loc.city || '',
             state: loc.state || '',
             source: loc.source || '',
             precise: Boolean(loc.precise),
@@ -149,8 +151,10 @@ class LocationManagerClass {
             country: resolved.country || '',
             countryName: resolved.countryName || '',
             neighbourhood: resolved.neighbourhood || '',
+            road: resolved.road || '',
             division: resolved.division || '',
             district: resolved.district || '',
+            city: resolved.city || '',
             state: resolved.state || '',
             source: 'gps',
             precise: true,

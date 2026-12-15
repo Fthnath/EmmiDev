@@ -117,15 +117,22 @@ export async function reverseGeocode(lat, lon) {
         throw new Error('Reverse geocoding returned an invalid response');
     }
     const addr = data.address || {};
-    const name = addr.neighbourhood || addr.residential || addr.quarter ||
-        addr.suburb || addr.city_district || addr.locality || addr.town ||
-        addr.city || addr.village || addr.hamlet || addr.municipality ||
-        addr.county || 'Unknown';
+    const category = data.category || data.class;
+    const placeName = typeof data.name === 'string' &&
+        ['amenity', 'building', 'craft', 'healthcare', 'historic', 'leisure', 'office', 'shop', 'tourism'].includes(category)
+        ? data.name.trim()
+        : '';
+    const name = placeName || addr.building || addr.amenity ||
+        addr.neighbourhood || addr.residential || addr.quarter || addr.suburb ||
+        addr.city_district || addr.road || addr.locality || addr.town || addr.city ||
+        addr.village || addr.hamlet || addr.municipality || addr.county || 'Unknown';
     return {
         name,
         neighbourhood: addr.neighbourhood || addr.residential || addr.quarter || addr.suburb || '',
+        road: addr.road || '',
         division: addr.city_district || addr.municipality || '',
         district: addr.state_district || addr.county || addr.district || '',
+        city: addr.city || addr.town || '',
         country: (addr.country_code || '').toUpperCase(),
         countryName: addr.country || '',
         state: addr.state || '',
