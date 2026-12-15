@@ -139,6 +139,14 @@
     .bottom-nav { display: flex; }
 }
 
+@media (max-width: 380px) {
+    .bottom-nav-item {
+        padding-left: 1px;
+        padding-right: 1px;
+        font-size: 0.58rem;
+    }
+}
+
 /* ---------- Footer ---------- */
 .app-footer {
     background: var(--bg-card);
