@@ -117,10 +117,12 @@ export async function reverseGeocode(lat, lon) {
         throw new Error('Reverse geocoding returned an invalid response');
     }
     const addr = data.address || {};
+    const name = addr.neighbourhood || addr.residential || addr.quarter ||
+        addr.suburb || addr.city_district || addr.locality || addr.town ||
+        addr.city || addr.village || addr.hamlet || addr.municipality ||
+        addr.county || 'Unknown';
     return {
-        name: addr.hamlet || addr.village || addr.locality || addr.neighbourhood ||
-            addr.residential || addr.quarter || addr.suburb || addr.city_district ||
-            addr.town || addr.city || addr.municipality || addr.county || 'Unknown',
+        name,
         neighbourhood: addr.neighbourhood || addr.residential || addr.quarter || addr.suburb || '',
         division: addr.city_district || addr.municipality || '',
         district: addr.state_district || addr.county || addr.district || '',
