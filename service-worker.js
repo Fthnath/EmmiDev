@@ -3,7 +3,7 @@
  * Offline-first caching for the app shell.
  */
 
-const CACHE_VERSION = 'emmidev-v2.0.13';
+const CACHE_VERSION = 'emmidev-v2.0.14';
 const APP_SHELL = [
     './',
     './index.html',
@@ -24,6 +24,7 @@ const APP_SHELL = [
     './css/hero.css',
     './css/weather.css',
     './map.css',
+    './css/map.css',
     './css/pwa.css',
     './vendor/fontawesome/css/all.min.css',
     './vendor/fontawesome/webfonts/fa-brands-400.woff2',
@@ -63,7 +64,7 @@ const APP_SHELL = [
     './js/utils/dom.js',
     './js/utils/date.js',
     './js/utils/format.js',
-    './lang/en.json'
+    './lang/en.json',
     './js/modules/health.js',
     './js/modules/farming.js',
     './js/modules/rain-animation.js',

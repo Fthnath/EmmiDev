@@ -1681,6 +1681,14 @@ class WeatherMapModule {
                 this.pendingLocationUpdate = true;
                 return;
             }
+            const size = this.map.getSize();
+            if (!size.x || !size.y) this.map.invalidateSize({ pan: false });
+            const refreshedSize = this.map.getSize();
+            if (!refreshedSize.x || !refreshedSize.y) {
+                this.pendingLocationUpdate = true;
+                return;
+            }
+            this.pendingLocationUpdate = false;
             const zoom = location.precise ? 16 : Math.max(this.map.getZoom(), 11);
             this.map.flyTo(coords, zoom, { duration: 1.4 });
             if (this.nearestRain.enabled && this.radarFrames.length > 0) {
@@ -1696,7 +1704,8 @@ class WeatherMapModule {
         }
         setTimeout(() => {
             this.map.invalidateSize();
-            if (this.pendingLocationUpdate && this.location) {
+            const container = this.map.getContainer();
+            if (this.pendingLocationUpdate && this.location && container.offsetWidth && container.offsetHeight) {
                 const zoom = this.location.precise ? 16 : Math.max(this.map.getZoom(), 11);
                 this.map.setView([this.location.lat, this.location.lon], zoom);
                 this.pendingLocationUpdate = false;

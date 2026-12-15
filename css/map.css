@@ -91,6 +91,8 @@
     }
 
     .map-toolbar-spacer { display: none; }
+    .map-layer-btn span,
+    .map-util-btn span { display: inline; }
 
     .map-layer-btn,
     .map-util-btn {
