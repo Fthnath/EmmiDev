@@ -662,6 +662,7 @@ class WeatherModule {
         const card = document.getElementById('currentWeatherCard');
         if (!card) return;
 
+        const tempUnit = units === 'imperial' ? 'F' : 'C';
         const today = data.daily;
 
         card.innerHTML = `
