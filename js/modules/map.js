@@ -3,6 +3,14 @@ import { Storage } from '../core/storage.js';
 import { Toast } from '../ui/toast.js';
 import { formatLocationLabel } from './locations.js';
 
+const WEATHER_OVERLAY_SCALES = {
+    temp: { min: -5, max: 40, colors: ['#2563eb', '#22d3ee', '#22c55e', '#facc15', '#f97316', '#dc2626'] },
+    wind: { min: 0, max: 80, colors: ['#e0f2fe', '#38bdf8', '#0ea5e9', '#7c3aed', '#4c1d95'] },
+    clouds: { min: 0, max: 100, colors: ['#dbeafe', '#bfdbfe', '#60a5fa', '#1d4ed8', '#172554'] },
+    lightning: { min: 0, max: 100, colors: ['#fde68a', '#f97316', '#dc2626', '#7f1d1d'] },
+    aqi: { min: 0, max: 200, colors: ['#22c55e', '#facc15', '#f97316', '#ef4444', '#7c3aed', '#4c1d95'] }
+};
+
 class WeatherMapModule {
     constructor() {
         this.map = null;
@@ -22,6 +30,7 @@ class WeatherMapModule {
         this.weatherOverlayRequestId = 0;
         this.weatherOverlayRefreshTimer = null;
         this.location = null;
+        this.pendingLocationUpdate = false;
         this.initialized = false;
         this.pendingClickHandler = null;
 
@@ -1274,7 +1283,10 @@ class WeatherMapModule {
 
     async activateWeatherLayer(type, button) {
         const requestId = ++this.weatherOverlayRequestId;
-        const labels = { temp: 'temperature', wind: 'wind', clouds: 'cloud' };
+        const labels = {
+            temp: 'temperature', wind: 'wind', clouds: 'cloud',
+            lightning: 'thunderstorm', aqi: 'air quality'
+        };
         const variable = labels[type];
         if (!variable) return;
 
@@ -1297,13 +1309,21 @@ class WeatherMapModule {
                 }
             }
 
+            const currentVariables = {
+                temp: 'temperature_2m',
+                wind: 'wind_speed_10m',
+                clouds: 'cloud_cover',
+                lightning: 'weather_code',
+                aqi: 'european_aqi'
+            };
             const params = new URLSearchParams({
                 latitude: points.map(p => p.lat.toFixed(4)).join(','),
                 longitude: points.map(p => p.lng.toFixed(4)).join(','),
-                current: 'temperature_2m,wind_speed_10m,cloud_cover',
+                current: currentVariables[type],
                 timezone: 'auto'
             });
-            const response = await fetch(`${CONFIG.OPEN_METEO_BASE}/forecast?${params}`);
+            const endpoint = type === 'aqi' ? CONFIG.OPEN_METEO_AQ + '/air-quality' : CONFIG.OPEN_METEO_BASE + '/forecast';
+            const response = await fetch(`${endpoint}?${params}`);
             if (!response.ok) throw new Error(`Weather service returned HTTP ${response.status}`);
             const result = await response.json();
             const locations = Array.isArray(result) ? result : [result];
@@ -1311,27 +1331,80 @@ class WeatherMapModule {
 
             if (requestId !== this.weatherOverlayRequestId || this.activeLayer !== type) return;
 
-            const valueKeys = { temp: 'temperature_2m', wind: 'wind_speed_10m', clouds: 'cloud_cover' };
-            const values = locations.map(l => l?.current?.[valueKeys[type]]);
+            const rawValues = locations.map(location => location?.current?.[currentVariables[type]]);
+            const values = type === 'lightning'
+                ? rawValues.map(code => Number.isFinite(code) ? ([95, 96, 99].includes(code) ? 100 : 0) : NaN)
+                : rawValues;
             if (!values.some(Number.isFinite)) throw new Error('Weather data is unavailable for this area');
 
-            const spacing = Math.min(size.x / columns, size.y / rows);
-            const layer = window.L.layerGroup();
-            points.forEach((point, index) => {
-                const value = values[index];
-                if (!Number.isFinite(value)) return;
-                window.L.circleMarker([point.lat, point.lng], {
-                    radius: Math.max(12, Math.min(34, spacing * 0.78)),
-                    stroke: false,
-                    fillColor: this.weatherValueColor(type, value),
-                    fillOpacity: 0.58,
-                    interactive: false
-                }).addTo(layer);
-            });
+            const scale = WEATHER_OVERLAY_SCALES[type];
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(128, Math.min(512, Math.round(size.x / 2)));
+            canvas.height = Math.max(128, Math.min(512, Math.round(size.y / 2)));
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Canvas rendering is unavailable');
 
-            layer.addTo(this.map);
+            const image = context.createImageData(canvas.width, canvas.height);
+            const colors = Array.from({ length: 256 }, (_, index) => {
+                const value = scale.min + index / 255 * (scale.max - scale.min);
+                const color = this.weatherValueColor(type, value);
+                return [
+                    parseInt(color.slice(1, 3), 16),
+                    parseInt(color.slice(3, 5), 16),
+                    parseInt(color.slice(5, 7), 16)
+                ];
+            });
+            const opacity = 170;
+
+            for (let y = 0; y < canvas.height; y++) {
+                const gridY = Math.max(0, Math.min(rows - 1, (y / (canvas.height - 1)) * rows - 0.5));
+                const row = Math.floor(gridY);
+                const nextRow = Math.min(rows - 1, row + 1);
+                const rowAmount = gridY - row;
+
+                for (let x = 0; x < canvas.width; x++) {
+                    const gridX = Math.max(0, Math.min(columns - 1, (x / (canvas.width - 1)) * columns - 0.5));
+                    const column = Math.floor(gridX);
+                    const nextColumn = Math.min(columns - 1, column + 1);
+                    const columnAmount = gridX - column;
+                    const corners = [
+                        values[row * columns + column],
+                        values[row * columns + nextColumn],
+                        values[nextRow * columns + column],
+                        values[nextRow * columns + nextColumn]
+                    ];
+                    const pixel = (y * canvas.width + x) * 4;
+
+                    if (!corners.every(Number.isFinite)) continue;
+
+                    const top = corners[0] + (corners[1] - corners[0]) * columnAmount;
+                    const bottom = corners[2] + (corners[3] - corners[2]) * columnAmount;
+                    const value = top + (bottom - top) * rowAmount;
+                    const colorIndex = Math.max(0, Math.min(255,
+                        Math.round((value - scale.min) / (scale.max - scale.min) * 255)));
+                    const color = colors[colorIndex];
+                    image.data[pixel] = color[0];
+                    image.data[pixel + 1] = color[1];
+                    image.data[pixel + 2] = color[2];
+                    image.data[pixel + 3] = type === 'clouds'
+                        ? Math.round(Math.pow(value / 100, 0.65) * opacity)
+                        : type === 'lightning'
+                            ? Math.round(value / 100 * opacity)
+                            : opacity;
+                }
+            }
+
+            context.putImageData(image, 0, 0);
+            const layer = window.L.imageOverlay(canvas.toDataURL(), this.map.getBounds(), {
+                opacity: 0.72,
+                interactive: false
+            }).addTo(this.map);
             this.layerLayers[type] = layer;
-            this.hideStatus();
+            if (type === 'lightning' && !values.some(value => value > 0)) {
+                this.showStatus('No current thunderstorms in this area.');
+            } else {
+                this.hideStatus();
+            }
             this.showLegend(type, values.filter(Number.isFinite));
         } catch (err) {
             if (requestId === this.weatherOverlayRequestId && this.activeLayer === type) {
@@ -1347,13 +1420,10 @@ class WeatherMapModule {
     }
 
     weatherValueColor(type, value) {
-        const scales = {
-            temp: { min: -5, max: 40, colors: ['#2563eb', '#22d3ee', '#22c55e', '#facc15', '#f97316', '#dc2626'] },
-            wind: { min: 0, max: 80, colors: ['#e0f2fe', '#38bdf8', '#0ea5e9', '#7c3aed', '#4c1d95'] },
-            clouds: { min: 0, max: 100, colors: ['#f8fafc', '#cbd5e1', '#64748b', '#1e293b'] }
-        };
-        const scale = scales[type];
-        const position = Math.max(0, Math.min(1, (value - scale.min) / (scale.max - scale.min))) * (scale.colors.length - 1);
+        const scale = WEATHER_OVERLAY_SCALES[type];
+        if (!scale) throw new RangeError(`Unknown weather overlay: ${type}`);
+        const range = (value - scale.min) / (scale.max - scale.min);
+        const position = Math.max(0, Math.min(1, range)) * (scale.colors.length - 1);
         const lower = Math.floor(position);
         const upper = Math.min(scale.colors.length - 1, lower + 1);
         const amount = position - lower;
@@ -1572,15 +1642,19 @@ class WeatherMapModule {
         if (!el) return;
         const legends = {
             precip: { title: 'Rain intensity', stops: ['#a0e8ff','#3aa0ff','#1e50d6','#ffee00','#ff8c00','#ff0000'] },
-            temp:   { title: 'Temperature',    stops: ['#4b0082','#0000ff','#00ffff','#00ff00','#ffff00','#ff8c00','#ff0000'] },
-            wind:   { title: 'Wind speed',     stops: ['#e0f7fa','#4fc3f7','#0288d1','#01579b','#4a148c'] },
-            clouds: { title: 'Cloud cover',    stops: ['#ffffff','#cccccc','#888888','#555555','#222222'] }
+            temp:   { title: 'Temperature',    stops: ['#2563eb','#22d3ee','#22c55e','#facc15','#f97316','#dc2626'] },
+            wind:   { title: 'Wind speed',      stops: ['#e0f2fe','#38bdf8','#0ea5e9','#7c3aed','#4c1d95'] },
+            clouds: { title: 'Cloud cover',     stops: ['#dbeafe','#bfdbfe','#60a5fa','#1d4ed8','#172554'] },
+            lightning: { title: 'Thunderstorm conditions', stops: ['#fde68a','#f97316','#dc2626','#7f1d1d'] },
+            aqi: { title: 'European Air Quality Index', stops: ['#22c55e','#facc15','#f97316','#ef4444','#7c3aed','#4c1d95'] }
         };
         const cfg = legends[type];
         if (!cfg) return;
-        const limits = values.length ? `
-            <div class="map-legend-range">${Math.min(...values).toFixed(1)} – ${Math.max(...values).toFixed(1)}${type === 'temp' ? ' °C' : type === 'wind' ? ' km/h' : '%'}</div>
-        ` : '';
+        const limits = type === 'lightning'
+            ? '<div class="map-legend-range">Current thunderstorm activity</div>'
+            : values.length
+                ? `<div class="map-legend-range">${Math.min(...values).toFixed(1)} – ${Math.max(...values).toFixed(1)}${type === 'temp' ? ' °C' : type === 'wind' ? ' km/h' : type === 'aqi' ? ' AQI' : '%'}</div>`
+                : '';
         el.innerHTML = `
             <div class="map-legend-title">${cfg.title}</div>
             <div class="map-legend-bar">${cfg.stops.map(c => `<span style="background:${c}"></span>`).join('')}</div>
@@ -1602,6 +1676,11 @@ class WeatherMapModule {
         this.createLocationMarker();
 
         if (oldLat !== location.lat || oldLon !== location.lon) {
+            const container = this.map.getContainer();
+            if (!container.offsetWidth || !container.offsetHeight) {
+                this.pendingLocationUpdate = true;
+                return;
+            }
             const zoom = location.precise ? 16 : Math.max(this.map.getZoom(), 11);
             this.map.flyTo(coords, zoom, { duration: 1.4 });
             if (this.nearestRain.enabled && this.radarFrames.length > 0) {
@@ -1617,6 +1696,11 @@ class WeatherMapModule {
         }
         setTimeout(() => {
             this.map.invalidateSize();
+            if (this.pendingLocationUpdate && this.location) {
+                const zoom = this.location.precise ? 16 : Math.max(this.map.getZoom(), 11);
+                this.map.setView([this.location.lat, this.location.lon], zoom);
+                this.pendingLocationUpdate = false;
+            }
             if (this.tracking.heatVisible) this.showTrailHeat();
         }, 150);
         this.scheduleWeatherOverlayRefresh();

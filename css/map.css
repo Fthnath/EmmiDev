@@ -83,6 +83,23 @@
 .map-util-btn i,
 .map-layer-btn i { font-size: 0.85rem; }
 
+@media (max-width: 767px) {
+    .map-toolbar-pro {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        overflow: visible;
+    }
+
+    .map-toolbar-spacer { display: none; }
+
+    .map-layer-btn,
+    .map-util-btn {
+        justify-content: center;
+        min-width: 0;
+        padding: 8px 4px;
+    }
+}
+
 /* ---------- Map shell ---------- */
 .weather-map-shell {
     position: relative;
