@@ -365,11 +365,21 @@ function setupWeatherAutoRefresh() {
         }
     };
 
-    window.addEventListener('online', () => refresh(true));
+    window.addEventListener('offline', () => {
+        Toast.warning('You are offline. Showing your saved location and cached weather.', 5000);
+    });
+    window.addEventListener('online', () => {
+        Toast.info('Connection restored. Updating weather...', 3000);
+        refresh(true);
+    });
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refresh();
     });
     window.setInterval(() => refresh(), interval);
+
+    if (navigator.onLine === false) {
+        Toast.warning('You are offline. Showing your saved location and cached weather.', 5000);
+    }
 }
 
 function isDaytime() {
@@ -395,6 +405,13 @@ async function initLocationManager() {
 // ============================================
 
 async function loadInitialWeather() {
+    const savedLocation = LocationManager.getActive();
+    if (navigator.onLine === false && savedLocation) {
+        currentLocation = savedLocation;
+        await Weather.loadFor(savedLocation);
+        return;
+    }
+
     if ('geolocation' in navigator) {
         try {
             Toast.info('Detecting your location...', 2000);
@@ -420,11 +437,11 @@ async function loadInitialWeather() {
         Toast.warning('This browser does not support location detection. Showing your saved place instead.', 5000);
     }
 
-    const savedLocation = LocationManager.getActive();
-    if (savedLocation) {
-        currentLocation = savedLocation;
-        LocationManager.setActive(savedLocation);
-        Weather.loadFor(savedLocation);
+    const fallbackLocation = LocationManager.getActive();
+    if (fallbackLocation) {
+        currentLocation = fallbackLocation;
+        LocationManager.setActive(fallbackLocation);
+        Weather.loadFor(fallbackLocation);
         return;
     }
 

@@ -3,7 +3,7 @@
  * Offline-first caching for the app shell.
  */
 
-const CACHE_VERSION = 'emmidev-v2.0.16';
+const CACHE_VERSION = 'emmidev-v2.0.17';
 const APP_SHELL = [
     './',
     './index.html',
@@ -54,6 +54,7 @@ const APP_SHELL = [
     './js/modules/weather.js',
     './js/modules/map.js',
     './js/modules/locations.js',
+    './js/modules/share-card.js',
     './js/modules/ai.js',
     './js/ui/i18n.js',
     './js/ui/theme.js',
