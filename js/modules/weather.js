@@ -13,7 +13,6 @@ import { formatTime, formatDay, formatShort } from '../utils/date.js';
 import { Toast } from '../ui/toast.js';
 import { i18n } from '../ui/i18n.js';
 import { LocationManager, formatLocationLabel } from './locations.js';
-import { ShareCard } from './share-card.js';   // NEW
 
 const FARM_CROPS = {
     maize: { name: 'Maize', minTemp: 18, maxTemp: 32, plantingMonths: [2, 3, 7, 8], guidance: 'Avoid waterlogged soil; check moisture before sowing.' },
@@ -84,14 +83,6 @@ class WeatherModule {
             if (meteoWrapper) meteoWrapper.hidden = !this.showMeteogram;
             if (this.showMeteogram && this.data) {
                 this.renderMeteogram(this.data, Storage.get(CONFIG.STORAGE_KEYS.UNITS, 'metric') === 'imperial' ? 'F' : 'C');
-            }
-        });
-
-        // NEW: Share button in current weather card (delegated — rendered dynamically)
-        document.addEventListener('click', (e) => {
-            if (e.target.closest('#shareCardBtn')) {
-                e.preventDefault();
-                ShareCard.share();
             }
         });
 
@@ -276,7 +267,6 @@ class WeatherModule {
             this.renderLifestyle(weather);
             this.renderFarming(weather);
             this.renderHeroAdvice(weather);        // NEW
-            this.renderHeroDeltas(weather);        // NEW
             this.renderRightNowStrip(weather, aq); // NEW
             this.checkSevereAlerts(weather);       // NEW
 
@@ -344,7 +334,7 @@ class WeatherModule {
 
         this.renderHero(cur, loc, tempUnit);
         this.renderNowcast(this.nowcast, units);
-        this.renderCurrentCard(cur, data, loc, tempUnit, units);
+        this.renderCurrentCard(cur, data, units);
         this.renderHourly(data.hourly, tempUnit, daily);
         this.renderDaily(daily, tempUnit);
         this.renderForecastFull(daily, tempUnit);
@@ -354,7 +344,6 @@ class WeatherModule {
 
     renderHero(cur, loc, tempUnit) {
         const temp = Math.round(cur.temperature_2m);
-        const cond = this.currentCondition(cur);
         const desc = this.currentDescription(cur);
 
         const el = (id) => document.getElementById(id);
@@ -366,35 +355,6 @@ class WeatherModule {
             el('heroLocationName').textContent = loc
                 ? formatLocationLabel(loc)
                 : 'Unknown';
-        }
-        if (el('heroFeelsLike')) {
-            el('heroFeelsLike').textContent = `${Math.round(cur.apparent_temperature)}°${tempUnit}`;
-        }
-        if (el('heroWind')) {
-            el('heroWind').textContent = formatWind(cur.wind_speed_10m, Storage.get(CONFIG.STORAGE_KEYS.UNITS, 'metric'));
-        }
-        if (el('heroHumidity')) {
-            el('heroHumidity').textContent = `${Math.round(cur.relative_humidity_2m)}%`;
-        }
-        if (el('heroUpdated')) {
-            el('heroUpdated').textContent = 'Just now';
-        }
-        // NEW: Pressure
-        if (el('heroPressure')) {
-            const p = Number(cur.pressure_msl);
-            el('heroPressure').textContent = Number.isFinite(p) ? `${Math.round(p)} hPa` : '-- hPa';
-        }
-        // NEW: Visibility
-        if (el('heroVisibility')) {
-            const v = Number(cur.visibility);
-            const units = Storage.get(CONFIG.STORAGE_KEYS.UNITS, 'metric');
-            if (Number.isFinite(v)) {
-                el('heroVisibility').textContent = units === 'imperial'
-                    ? `${(v / 1609.344).toFixed(1)} mi`
-                    : `${(v / 1000).toFixed(1)} km`;
-            } else {
-                el('heroVisibility').textContent = '-- km';
-            }
         }
     }
 
@@ -439,77 +399,6 @@ class WeatherModule {
         }
 
         el.textContent = advice;
-    }
-
-    /* ============================================================
-       NEW: HERO DELTAS (trend + feels-like comparison)
-       ============================================================ */
-    renderHeroDeltas(data) {
-        const trendEl = document.getElementById('heroTrendDelta');
-        const feelsEl = document.getElementById('heroFeelsDelta');
-        const hourly = data.hourly;
-        const cur = data.current;
-        const tempUnit = Storage.get(CONFIG.STORAGE_KEYS.UNITS, 'metric') === 'imperial' ? 'F' : 'C';
-
-        // Trend: compare now vs 1 hour ago
-        if (trendEl && hourly?.time) {
-            const now = new Date();
-            const idx = hourly.time.findIndex(t => new Date(t) >= now);
-            const prevIdx = Math.max(0, idx - 1);
-            const nowTemp = Number(hourly.temperature_2m?.[idx]);
-            const prevTemp = Number(hourly.temperature_2m?.[prevIdx]);
-
-            if (Number.isFinite(nowTemp) && Number.isFinite(prevTemp)) {
-                const delta = nowTemp - prevTemp;
-                const absDelta = Math.abs(delta);
-                const arrow = trendEl.querySelector('i');
-                const span = trendEl.querySelector('span');
-
-                if (absDelta < 0.5) {
-                    arrow.className = 'fas fa-minus';
-                    trendEl.classList.remove('is-up', 'is-down');
-                    span.textContent = 'Steady';
-                } else if (delta > 0) {
-                    arrow.className = 'fas fa-arrow-up';
-                    trendEl.classList.add('is-up');
-                    trendEl.classList.remove('is-down');
-                    span.textContent = `+${absDelta.toFixed(1)}° in 1h`;
-                } else {
-                    arrow.className = 'fas fa-arrow-down';
-                    trendEl.classList.add('is-down');
-                    trendEl.classList.remove('is-up');
-                    span.textContent = `-${absDelta.toFixed(1)}° in 1h`;
-                }
-            }
-        }
-
-        // Feels-like vs actual
-        if (feelsEl) {
-            const actual = Number(cur.temperature_2m);
-            const feels = Number(cur.apparent_temperature);
-            if (Number.isFinite(actual) && Number.isFinite(feels)) {
-                const diff = feels - actual;
-                const absDiff = Math.abs(diff);
-                const arrow = feelsEl.querySelector('i');
-                const span = feelsEl.querySelector('span');
-
-                if (absDiff < 1) {
-                    arrow.className = 'fas fa-equals';
-                    feelsEl.classList.remove('is-up', 'is-down');
-                    span.textContent = 'Matches';
-                } else if (diff > 0) {
-                    arrow.className = 'fas fa-temperature-high';
-                    feelsEl.classList.add('is-up');
-                    feelsEl.classList.remove('is-down');
-                    span.textContent = `Feels ${absDiff.toFixed(0)}° warmer`;
-                } else {
-                    arrow.className = 'fas fa-temperature-low';
-                    feelsEl.classList.add('is-down');
-                    feelsEl.classList.remove('is-up');
-                    span.textContent = `Feels ${absDiff.toFixed(0)}° cooler`;
-                }
-            }
-        }
     }
 
     /* ============================================================
@@ -769,97 +658,83 @@ class WeatherModule {
         alert.innerHTML = `<i class="fas fa-cloud-rain" aria-hidden="true"></i><span>${this.esc(message)}</span>`;
     }
 
-    renderCurrentCard(cur, data, loc, tempUnit, units) {
+    renderCurrentCard(cur, data, units) {
         const card = document.getElementById('currentWeatherCard');
         if (!card) return;
 
-        const cond = this.currentCondition(cur);
-        const desc = this.currentDescription(cur);
-        const icon = this.weatherIcon(cond, cur.is_day === 1);
         const today = data.daily;
 
-        // FIXED: proper template with share button inline (not pasted snippet)
         card.innerHTML = `
             <div class="current-weather-card">
                 <div class="current-weather-header">
                     <div>
-                        <h3>${this.esc(formatLocationLabel(loc))}</h3>
+                        <h3>Weather details</h3>
                         <p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-                    </div>
-                    <button class="current-weather-share-btn" id="shareCardBtn" type="button" title="Share this weather" aria-label="Share this weather">
-                        <i class="fas fa-share-nodes"></i>
-                    </button>
-                    <div style="font-size:0.85rem;opacity:0.9;text-align:right">
-                        <div><i class="fas fa-arrow-up"></i> ${Math.round(today.temperature_2m_max[0])}°${tempUnit}</div>
-                        <div><i class="fas fa-arrow-down"></i> ${Math.round(today.temperature_2m_min[0])}°${tempUnit}</div>
                     </div>
                 </div>
 
                 <div class="current-weather-body">
-                    <div class="current-weather-icon">
-                        <i class="${icon}"></i>
-                    </div>
-                    <div>
-                        <div class="current-weather-temp">${Math.round(cur.temperature_2m)}°${tempUnit}</div>
-                        <div class="current-weather-desc">${this.esc(desc)}</div>
-                        <div style="color:var(--text-muted);font-size:0.9rem">
-                            ${i18n.t('current.feelsLike')}: ${Math.round(cur.apparent_temperature)}°${tempUnit}
-                        </div>
-                    </div>
-
                     <div class="weather-details-grid">
+                        <div class="weather-detail">
+                            <i class="fas fa-temperature-half" aria-hidden="true"></i>
+                            <div>
+                                <span class="weather-detail-label">${i18n.t('current.feelsLike')}</span>
+                                <strong>${Math.round(cur.apparent_temperature)}°${tempUnit}</strong>
+                            </div>
+                        </div>
                         <div class="weather-detail">
                             <i class="fas fa-wind"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.wind')}</div>
-                                <div><strong>${formatWind(cur.wind_speed_10m, units)}</strong>
-                                <span style="font-size:0.8rem">${windDirection(cur.wind_direction_10m)}</span></div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('forecast.gusts')}: ${formatWind(cur.wind_gusts_10m, units)}</div>
+                                <span class="weather-detail-label">${i18n.t('current.wind')}</span>
+                                <strong>${formatWind(cur.wind_speed_10m, units)}
+                                    <span class="weather-detail-direction">${windDirection(cur.wind_direction_10m)}</span>
+                                </strong>
+                                <span class="weather-detail-note">${i18n.t('forecast.gusts')}: ${formatWind(cur.wind_gusts_10m, units)}</span>
                             </div>
                         </div>
                         <div class="weather-detail">
                             <i class="fas fa-tint"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.humidity')}</div>
-                                <div><strong>${Math.round(cur.relative_humidity_2m)}%</strong></div>
+                                <span class="weather-detail-label">${i18n.t('current.humidity')}</span>
+                                <strong>${Math.round(cur.relative_humidity_2m)}%</strong>
                             </div>
                         </div>
                         <div class="weather-detail">
                             <i class="fas fa-compress-alt"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.pressure')}</div>
-                                <div><strong>${formatPressure(cur.pressure_msl)}</strong></div>
+                                <span class="weather-detail-label">${i18n.t('current.pressure')}</span>
+                                <strong>${formatPressure(cur.pressure_msl)}</strong>
                             </div>
                         </div>
                         <div class="weather-detail">
                             <i class="fas fa-cloud"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">Cloud cover</div>
-                                <div><strong>${Math.round(cur.cloud_cover || 0)}%</strong></div>
+                                <span class="weather-detail-label">Cloud cover</span>
+                                <strong>${Math.round(cur.cloud_cover || 0)}%</strong>
                             </div>
                         </div>
                         ${cur.visibility != null && Number.isFinite(Number(cur.visibility)) ? `
                         <div class="weather-detail">
                             <i class="fas fa-eye"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.visibility')}</div>
-                                <div><strong>${units === 'imperial'
+                                <span class="weather-detail-label">${i18n.t('current.visibility')}</span>
+                                <strong>${units === 'imperial'
                                     ? `${(cur.visibility / 1609.344).toFixed(1)} mi`
-                                    : `${(cur.visibility / 1000).toFixed(1)} km`}</strong></div>
+                                    : `${(cur.visibility / 1000).toFixed(1)} km`}</strong>
                             </div>
                         </div>` : ''}
                         <div class="weather-detail">
                             <i class="fas fa-sun"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.uvIndex')}</div>
-                                <div><strong>${(today.uv_index_max?.[0] ?? '--').toFixed ? today.uv_index_max[0].toFixed(0) : '--'}</strong></div>
+                                <span class="weather-detail-label">${i18n.t('current.uvIndex')}</span>
+                                <strong>${(today.uv_index_max?.[0] ?? '--').toFixed ? today.uv_index_max[0].toFixed(0) : '--'}</strong>
                             </div>
                         </div>
                         <div class="weather-detail">
                             <i class="fas fa-sun"></i>
                             <div>
-                                <div style="font-size:0.75rem;color:var(--text-muted)">${i18n.t('current.sunrise')} / ${i18n.t('current.sunset')}</div>
-                                <div><strong>${formatTime(today.sunrise[0])} / ${formatTime(today.sunset[0])}</strong></div>
+                                <span class="weather-detail-label">${i18n.t('current.sunrise')} / ${i18n.t('current.sunset')}</span>
+                                <strong>${formatTime(today.sunrise[0])} / ${formatTime(today.sunset[0])}</strong>
                             </div>
                         </div>
                     </div>

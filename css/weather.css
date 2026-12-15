@@ -90,16 +90,11 @@
 }
 
 /* ---------- Current weather card ---------- */
-.current-weather-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-}
-
 .current-weather-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--space-md);
     padding: var(--space-lg);
     background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(26, 115, 232, 0.05));
@@ -115,63 +110,14 @@
     margin: 0;
 }
 
-.current-weather-share-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: all var(--transition-fast);
-    flex-shrink: 0;
-}
-.current-weather-share-btn:hover {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #fff;
-    transform: scale(1.05);
-}
-
 .current-weather-body {
     padding: var(--space-lg);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-lg);
-}
-
-.current-weather-icon {
-    font-size: 3.5rem;
-    color: var(--primary);
-    text-align: center;
-    transition: transform var(--transition-slow);
-}
-.current-weather-icon:hover { transform: scale(1.1) rotate(-3deg); }
-
-.current-weather-temp {
-    font-size: var(--text-4xl);
-    font-weight: 800;
-    color: var(--text);
-    text-align: center;
-    line-height: 1.1;
-    margin: 4px 0;
-}
-.current-weather-desc {
-    font-size: var(--text-base);
-    color: var(--text-muted);
-    text-align: center;
-    text-transform: capitalize;
-    margin-bottom: 8px;
 }
 
 .weather-details-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: var(--space-sm);
-    margin-top: var(--space-md);
 }
 .weather-detail {
     display: flex;
@@ -188,6 +134,21 @@
     font-size: 1rem;
     margin-top: 2px;
     flex-shrink: 0;
+}
+.weather-detail > div {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+.weather-detail-label,
+.weather-detail-note {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+}
+.weather-detail-direction {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: 500;
 }
 
 /* ---------- Hourly strip ---------- */

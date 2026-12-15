@@ -20,10 +20,8 @@ body.focus-mode .home-overview > *:not(.home-overview-header) {
 }
 
 body.focus-mode .hero-content > .hero-location,
-body.focus-mode .hero-content > .hero-meta,
 body.focus-mode .hero-content > .hero-actions,
 body.focus-mode .hero-content > .hero-search,
-body.focus-mode .hero-content > .hero-deltas,
 body.focus-mode .hero-geo-btn {
     display: none !important;
 }
@@ -38,12 +36,11 @@ body.focus-mode .view-active {
 
 body.focus-mode .hero-canvas-wrap {
     min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 body.focus-mode .hero-content {
+    align-items: center;
+    justify-content: center;
     text-align: center;
     padding: 40px 24px;
     gap: 12px;
@@ -53,8 +50,6 @@ body.focus-mode .hero-temp-wrap { justify-content: center; }
 
 body.focus-mode .hero-temp {
     font-size: clamp(4rem, 14vw, 9rem);
-    font-weight: 800;
-    line-height: 1;
 }
 
 body.focus-mode .hero-desc {
@@ -63,7 +58,6 @@ body.focus-mode .hero-desc {
 }
 
 body.focus-mode .hero-advice {
-    margin-top: 24px;
     font-size: 1.05rem;
 }
 

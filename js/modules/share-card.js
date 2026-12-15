@@ -27,12 +27,6 @@ class ShareCardModule {
         if (heroBtn) {
             heroBtn.addEventListener('click', () => this.share());
         }
-
-        // Optional: share from current weather card via long-press or dedicated button
-        const cardBtn = document.getElementById('shareCardBtn');
-        if (cardBtn) {
-            cardBtn.addEventListener('click', () => this.share());
-        }
     }
 
     /* ============================================================
