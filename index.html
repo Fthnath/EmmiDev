@@ -887,6 +887,51 @@
         </a>
     </nav>
 
+    <!-- Floating AI assistant available throughout the app -->
+    <div class="ai-widget" id="aiWidget">
+        <section class="ai-widget-panel" id="aiWidgetPanel" role="dialog"
+            aria-labelledby="aiWidgetTitle" aria-modal="false" hidden>
+            <header class="ai-widget-header">
+                <div class="ai-widget-avatar" aria-hidden="true">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="ai-widget-heading">
+                    <strong id="aiWidgetTitle">EmmiDev AI</strong>
+                    <span>Weather, health, farming &amp; more</span>
+                </div>
+                <button class="ai-widget-close" id="aiWidgetClose" type="button"
+                    aria-label="Close AI assistant">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </header>
+            <div class="ai-widget-key-notice" id="aiWidgetKeyNotice" role="status" hidden>
+                Add your Groq API key in <a href="#settings" data-nav="settings">Settings</a> to chat.
+            </div>
+            <div class="ai-messages ai-widget-messages" id="aiWidgetMessages"
+                aria-live="polite" aria-relevant="additions">
+                <div class="ai-msg ai-msg-bot">
+                    <div class="ai-avatar"><i class="fas fa-robot" aria-hidden="true"></i></div>
+                    <div class="ai-bubble">Hi! Ask me about your weather, farming, health, travel, or anything else.</div>
+                </div>
+            </div>
+            <div class="ai-input-row ai-widget-input-row">
+                <input type="text" id="aiWidgetInput" class="ai-input"
+                    placeholder="Message EmmiDev AI" aria-label="Message EmmiDev AI"
+                    autocomplete="off">
+                <button class="ai-send-btn" id="aiWidgetSendBtn" type="button"
+                    aria-label="Send message">
+                    <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                </button>
+            </div>
+        </section>
+        <button class="ai-widget-launcher" id="aiWidgetToggle" type="button"
+            aria-label="Open AI assistant" aria-expanded="false" aria-controls="aiWidgetPanel">
+            <span class="ai-widget-launcher-pulse" aria-hidden="true"></span>
+            <i class="fas fa-robot" aria-hidden="true"></i>
+            <span class="ai-widget-launcher-label">Ask AI</span>
+        </button>
+    </div>
+
     <!-- Pull to refresh indicator -->
     <div id="pullToRefresh" class="pull-to-refresh" aria-hidden="true">
         <i class="fas fa-arrow-down" aria-hidden="true"></i>

@@ -26,14 +26,39 @@ class AIModule {
         const input = document.getElementById('aiInput');
         const voiceBtn = document.getElementById('aiVoiceBtn');
 
-        if (sendBtn) sendBtn.addEventListener('click', () => this.handleSend());
-        if (input) input.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                this.handleSend();
-            }
-        });
+        this.bindChatInput(input, sendBtn);
         if (voiceBtn) this.wireVoice(voiceBtn);
+
+        const widget = document.getElementById('aiWidget');
+        const panel = document.getElementById('aiWidgetPanel');
+        const toggle = document.getElementById('aiWidgetToggle');
+        const close = document.getElementById('aiWidgetClose');
+        const widgetInput = document.getElementById('aiWidgetInput');
+        const widgetSend = document.getElementById('aiWidgetSendBtn');
+        this.bindChatInput(widgetInput, widgetSend);
+
+        if (widget && panel && toggle) {
+            const setOpen = (open, restoreFocus = false) => {
+                panel.hidden = !open;
+                toggle.setAttribute('aria-expanded', String(open));
+                toggle.setAttribute('aria-label', open ? 'Close AI assistant' : 'Open AI assistant');
+                widget.classList.toggle('is-open', open);
+                if (open) widgetInput?.focus();
+                else if (restoreFocus) toggle.focus();
+            };
+
+            toggle.addEventListener('click', () => setOpen(panel.hidden));
+            close?.addEventListener('click', () => setOpen(false, true));
+            widget.addEventListener('click', (event) => {
+                if (event.target.closest('[data-nav]')) setOpen(false);
+            });
+            document.addEventListener('click', (event) => {
+                if (!panel.hidden && !widget.contains(event.target)) setOpen(false);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !panel.hidden) setOpen(false, true);
+            });
+        }
 
         // Suggestion chips
         document.querySelectorAll('.ai-suggest-btn').forEach(btn => {
@@ -44,6 +69,16 @@ class AIModule {
                     this.handleSend();
                 }
             });
+        });
+    }
+
+    bindChatInput(input, sendBtn) {
+        if (sendBtn && input) sendBtn.addEventListener('click', () => this.handleSend(input));
+        if (input) input.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                this.handleSend(input);
+            }
         });
     }
 
@@ -75,8 +110,7 @@ class AIModule {
         recog.onend = () => btn.classList.remove('listening');
     }
 
-    async handleSend() {
-        const input = document.getElementById('aiInput');
+    async handleSend(input = document.getElementById('aiInput')) {
         if (!input) return;
         const text = input.value.trim();
         if (!text) return;
@@ -103,10 +137,10 @@ class AIModule {
         const configuredKey = getApiKey('GROQ');
         const apiKey = typeof configuredKey === 'string' ? configuredKey.trim() : '';
         if (!apiKey) {
-            throw new Error('No Groq API key configured. Add it in js/config.js under CONFIG.GROQ_API_KEY.');
+            throw new Error('No Groq API key configured. Add it in Settings to use the AI assistant.');
         }
         if (!/^[\x20-\x7E]+$/.test(apiKey)) {
-            throw new Error('The configured Groq API key contains invalid characters. Check the value in js/config.js.');
+            throw new Error('The saved Groq API key contains invalid characters. Check the key in Settings.');
         }
 
         const context = this.buildContext();
@@ -171,30 +205,31 @@ Give a direct answer first, then practical detail. Be concise by default, but pr
     }
 
     addMessage(role, text, isLoading = false, isError = false) {
-        const container = document.getElementById('aiMessages');
-        if (!container) return { remove: () => {} };
+        const elements = [];
+        document.querySelectorAll('.ai-messages').forEach(container => {
+            const el = document.createElement('div');
+            el.className = `ai-msg ai-msg-${role}${isError ? ' ai-msg-error' : ''}`;
 
-        const el = document.createElement('div');
-        el.className = `ai-msg ai-msg-${role}${isError ? ' ai-msg-error' : ''}`;
+            if (role === 'bot') {
+                el.innerHTML = `
+                    <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+                    <div class="ai-bubble">${this.esc(text)}${isLoading ? '<span class="ai-typing"><span></span><span></span><span></span></span>' : ''}</div>
+                `;
+            } else {
+                el.innerHTML = `
+                    <div class="ai-bubble">${this.esc(text)}</div>
+                    <div class="ai-avatar"><i class="fas fa-user"></i></div>
+                `;
+            }
 
-        if (role === 'bot') {
-            el.innerHTML = `
-                <div class="ai-avatar"><i class="fas fa-robot"></i></div>
-                <div class="ai-bubble">${this.esc(text)}${isLoading ? '<span class="ai-typing"><span></span><span></span><span></span></span>' : ''}</div>
-            `;
-        } else {
-            el.innerHTML = `
-                <div class="ai-bubble">${this.esc(text)}</div>
-                <div class="ai-avatar"><i class="fas fa-user"></i></div>
-            `;
-        }
-
-        container.appendChild(el);
-        container.scrollTop = container.scrollHeight;
+            container.appendChild(el);
+            container.scrollTop = container.scrollHeight;
+            elements.push(el);
+        });
 
         return {
-            remove: () => el.remove(),
-            el
+            remove: () => elements.forEach(el => el.remove()),
+            elements
         };
     }
 

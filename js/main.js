@@ -285,9 +285,11 @@ function wireAiContext() {
 
     const updateKeyWarning = () => {
         const warn = document.getElementById('aiKeyWarning');
-        if (!warn) return;
+        const widgetNotice = document.getElementById('aiWidgetKeyNotice');
         const key = getApiKey('GROQ');
-        warn.hidden = typeof key === 'string' && key.trim().length > 0;
+        const hasKey = typeof key === 'string' && key.trim().length > 0;
+        if (warn) warn.hidden = hasKey;
+        if (widgetNotice) widgetNotice.hidden = hasKey;
     };
     Bus.on(Events.API_KEY_CHANGED, updateKeyWarning);
     updateKeyWarning();
