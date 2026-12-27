@@ -3,11 +3,11 @@
  * Language, theme, units, API keys
  */
 
-import { CONFIG } from '../config.js';
+import { CONFIG, getApiKey, setApiKey } from '../config.js';
 import { Storage } from '../core/storage.js';
 import { Bus, Events } from '../core/events.js';
 import { i18n } from './i18n.js';
-import { $, create } from '../utils/dom.js';
+import { $ } from '../utils/dom.js';
 import { Toast } from './toast.js';
 
 export const Settings = {
@@ -69,6 +69,40 @@ export const Settings = {
                 Storage.set(CONFIG.STORAGE_KEYS.UNITS, v);
                 document.documentElement.setAttribute('data-units', v);
                 Bus.emit(Events.UNITS_CHANGED, v);
+            });
+        }
+
+        const groqKeyInput = $('#groqKeyInput');
+        const groqKeySaveBtn = $('#groqKeySaveBtn');
+        if (groqKeySaveBtn && groqKeyInput) {
+            groqKeySaveBtn.addEventListener('click', () => {
+                const value = groqKeyInput.value.trim();
+                if (!value) {
+                    Toast.warning('Enter a Groq API key before saving.');
+                    return;
+                }
+                if (!setApiKey('GROQ', value)) {
+                    Toast.error('Could not save the Groq API key in this browser.');
+                    return;
+                }
+                groqKeyInput.value = '';
+                Bus.emit(Events.API_KEY_CHANGED);
+                Toast.success('Groq API key saved.');
+            });
+        }
+
+        const groqKeyClearBtn = $('#groqKeyClearBtn');
+        if (groqKeyClearBtn) {
+            groqKeyClearBtn.addEventListener('click', () => {
+                if (!Storage.remove(CONFIG.STORAGE_KEYS.GROQ_KEY)) {
+                    Toast.error('Could not clear the saved Groq API key.');
+                    return;
+                }
+                if (groqKeyInput) groqKeyInput.value = '';
+                Bus.emit(Events.API_KEY_CHANGED);
+                Toast.success(getApiKey('GROQ')
+                    ? 'Saved Groq API key cleared. The configured default key is still available.'
+                    : 'Groq API key cleared.');
             });
         }
         

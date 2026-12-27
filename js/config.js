@@ -51,19 +51,18 @@ export const CONFIG = {
     }
 };
 export function getApiKey(service) {
-    if (service === 'GROQ' && CONFIG.GROQ_API_KEY && CONFIG.GROQ_API_KEY !== 'PASTE_YOUR_GROQ_KEY_HERE') {
+    const key = CONFIG.STORAGE_KEYS[service + '_KEY'];
+    const storedKey = key ? Storage.get(key) : null;
+    if (typeof storedKey === 'string' && storedKey.trim()) return storedKey;
+
+    if (service === 'GROQ' && CONFIG.GROQ_API_KEY &&
+        CONFIG.GROQ_API_KEY !== 'PASTE_YOUR_GROQ_KEY_HERE') {
         return CONFIG.GROQ_API_KEY;
     }
 
-    const key = CONFIG.STORAGE_KEYS[service + '_KEY'];
-    return key ? Storage.get(key) : null;
+    return null;
 }
 export function setApiKey(service, value) {
-    if (service === 'GROQ') {
-        CONFIG.GROQ_API_KEY = value;
-        return true;
-    }
-
     const key = CONFIG.STORAGE_KEYS[service + '_KEY'];
     return key ? Storage.set(key, value) : false;
 }

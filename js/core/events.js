@@ -32,6 +32,7 @@ export const Events = {
     WEATHER_LOADED: 'weather:loaded',
     FORECAST_LOADED: 'forecast:loaded',
     LANGUAGE_CHANGED: 'language:changed',
+    API_KEY_CHANGED: 'api-key:changed',
     THEME_CHANGED: 'theme:changed',
     UNITS_CHANGED: 'units:changed',
     HEALTH_UPDATED: 'health:updated',

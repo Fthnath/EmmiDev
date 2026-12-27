@@ -3,7 +3,7 @@
  * Bootstraps all systems, wires modules together, loads live weather.
  */
 
-import { CONFIG } from './config.js';
+import { CONFIG, getApiKey } from './config.js';
 import { Storage } from './core/storage.js';
 import { AppState } from './core/state.js';
 import { Bus, Events } from './core/events.js';
@@ -283,17 +283,14 @@ function wireAiContext() {
     Bus.on(Events.LOCATION_CHANGED, updateBanner);
     updateBanner();
 
-    // Show API key warning if missing
-    const warn = document.getElementById('aiKeyWarning');
-    if (warn) {
-        const hasKey = (() => {
-            try {
-                const key = CONFIG.GROQ_API_KEY || Storage.get('emmidev::groqKey');
-                return typeof key === 'string' && key.trim().length > 0;
-            } catch { return false; }
-        })();
-        warn.hidden = hasKey;
-    }
+    const updateKeyWarning = () => {
+        const warn = document.getElementById('aiKeyWarning');
+        if (!warn) return;
+        const key = getApiKey('GROQ');
+        warn.hidden = typeof key === 'string' && key.trim().length > 0;
+    };
+    Bus.on(Events.API_KEY_CHANGED, updateKeyWarning);
+    updateKeyWarning();
 }
 
 function describeWeather(code) {
